@@ -8,7 +8,6 @@ on:
 
 permissions:
   contents: write
-  pull-requests: write
 
 jobs:
   bump:
@@ -84,11 +83,14 @@ jobs:
             core.setOutput('current', currentVersion);
             core.setOutput('latest', latestVersion);
 
-      - name: Create pull request
+      - name: Commit and push
         if: steps.update.outputs.needs_update == 'true'
-        uses: peter-evans/create-pull-request@v7
-        with:
-          branch: bump-pi-${{ steps.update.outputs.latest }}
-          commit-message: "chore: bump pi ${{ steps.update.outputs.current }} -> ${{ steps.update.outputs.latest }}"
-          title: "chore: bump pi ${{ steps.update.outputs.current }} -> ${{ steps.update.outputs.latest }}"
-          body: "Automated bump of `pi` formula to [v${{ steps.update.outputs.latest }}](https://www.npmjs.com/package/@earendil-works/pi-coding-agent/v/${{ steps.update.outputs.latest }})."
+        env:
+          CURRENT: ${{ steps.update.outputs.current }}
+          LATEST: ${{ steps.update.outputs.latest }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Formula/pi.rb
+          git commit -m "chore: bump pi ${CURRENT} -> ${LATEST}"
+          git push origin "HEAD:refs/heads/${GITHUB_REF_NAME}"
